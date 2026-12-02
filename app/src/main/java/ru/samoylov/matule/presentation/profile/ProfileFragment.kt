@@ -2,7 +2,6 @@ package ru.samoylov.matule.presentation.profile
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
 import android.widget.TextView
 import androidx.fragment.app.Fragment
@@ -12,11 +11,10 @@ import ru.samoylov.matule.presentation.auth.AuthActivity
 import ru.samoylov.matule.presentation.common.UiState
 import ru.samoylov.matule.presentation.document.PdfActivity
 import ru.samoylov.matule.presentation.common.showMessage
-import ru.samoylov.matule.uikit.AppBottomSheet
 
 /**
  * Экран «Профиль»: имя и почта, «Мои заказы», переключатель уведомлений,
- * политика конфиденциальности (PDF), пользовательское соглашение и выход.
+ * политика конфиденциальности и пользовательское соглашение (оба в PDF) и выход.
  */
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
@@ -36,7 +34,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             startActivity(PdfActivity.createPrivacyIntent(requireContext()))
         }
         view.findViewById<View>(R.id.agreementText).setOnClickListener {
-            showDocument(getString(R.string.agreement_title), getString(R.string.agreement_text))
+            startActivity(PdfActivity.createAgreementIntent(requireContext()))
         }
         view.findViewById<View>(R.id.logoutText).setOnClickListener { viewModel.logout() }
 
@@ -61,15 +59,5 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         }
 
         viewModel.load()
-    }
-
-    /** Показывает текст документа в BottomSheet со скроллом. */
-    private fun showDocument(title: String, text: String) {
-        val sheet = AppBottomSheet(requireContext())
-        val content = LayoutInflater.from(requireContext()).inflate(R.layout.sheet_text, null)
-        content.findViewById<TextView>(R.id.sheetTitle).text = title
-        content.findViewById<TextView>(R.id.sheetText).text = text
-        sheet.setContent(content)
-        sheet.show()
     }
 }

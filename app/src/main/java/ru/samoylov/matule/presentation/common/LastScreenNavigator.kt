@@ -24,6 +24,7 @@ object LastScreenNavigator {
     const val SCREEN_CREATE_PASSWORD = "create_password"
     const val SCREEN_CART = "cart"
     const val SCREEN_PDF = "pdf"
+    const val SCREEN_AGREEMENT = "agreement"
     const val SCREEN_CREATE_PROJECT = "create_project"
 
     /** К этому префиксу добавляется номер вкладки: main_tab_0 … main_tab_3 */
@@ -43,6 +44,10 @@ object LastScreenNavigator {
             lastScreen == SCREEN_PDF -> arrayOf(
                 MainActivity.createIntent(context, MainActivity.TAB_PROFILE),
                 PdfActivity.createPrivacyIntent(context)
+            )
+            lastScreen == SCREEN_AGREEMENT -> arrayOf(
+                MainActivity.createIntent(context, MainActivity.TAB_PROFILE),
+                PdfActivity.createAgreementIntent(context)
             )
             lastScreen == SCREEN_CREATE_PROJECT -> arrayOf(
                 MainActivity.createIntent(context, MainActivity.TAB_PROJECTS, openCreateProject = true)

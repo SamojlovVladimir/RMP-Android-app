@@ -16,14 +16,21 @@ import ru.samoylov.matule.uikit.AppHeader
 import java.io.File
 
 /**
- * Просмотр PDF-документа из папки assets (политика конфиденциальности).
+ * Просмотр PDF-документа из папки assets
+ * (политика конфиденциальности или пользовательское соглашение).
  *
  * Используется встроенный в Android PdfRenderer: каждая страница рисуется
  * в картинку по ширине экрана, страницы листаются прокруткой.
  */
 class PdfActivity : BaseActivity() {
 
-    override val screenName = LastScreenNavigator.SCREEN_PDF
+    // Документы запоминаются под разными именами, чтобы после перезапуска открылся тот же
+    override val screenName: String
+        get() = if (intent.getStringExtra(EXTRA_ASSET) == AGREEMENT_ASSET) {
+            LastScreenNavigator.SCREEN_AGREEMENT
+        } else {
+            LastScreenNavigator.SCREEN_PDF
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,6 +86,8 @@ class PdfActivity : BaseActivity() {
     companion object {
         private const val EXTRA_TITLE = "title"
         private const val EXTRA_ASSET = "asset"
+        private const val PRIVACY_ASSET = "privacy_policy.pdf"
+        private const val AGREEMENT_ASSET = "user_agreement.pdf"
 
         /**
          * Intent для открытия политики конфиденциальности.
@@ -87,6 +96,15 @@ class PdfActivity : BaseActivity() {
         fun createPrivacyIntent(context: Context): Intent =
             Intent(context, PdfActivity::class.java)
                 .putExtra(EXTRA_TITLE, context.getString(R.string.privacy_title))
-                .putExtra(EXTRA_ASSET, "privacy_policy.pdf")
+                .putExtra(EXTRA_ASSET, PRIVACY_ASSET)
+
+        /**
+         * Intent для открытия пользовательского соглашения.
+         * @param context контекст
+         */
+        fun createAgreementIntent(context: Context): Intent =
+            Intent(context, PdfActivity::class.java)
+                .putExtra(EXTRA_TITLE, context.getString(R.string.agreement_title))
+                .putExtra(EXTRA_ASSET, AGREEMENT_ASSET)
     }
 }

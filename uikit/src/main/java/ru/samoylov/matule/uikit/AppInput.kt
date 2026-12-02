@@ -1,14 +1,20 @@
 package ru.samoylov.matule.uikit
 
 import android.content.Context
+import android.os.Bundle
+import android.os.LocaleList
+import android.os.Parcelable
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
+import android.text.method.DigitsKeyListener
 import android.util.AttributeSet
+import android.util.SparseArray
 import android.view.LayoutInflater
 import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
 import ru.samoylov.matule.uikit.databinding.ViewAppInputBinding
+import java.util.Locale
 
 /**
  * AppInput — поле ввода UIKit.
@@ -20,6 +26,7 @@ import ru.samoylov.matule.uikit.databinding.ViewAppInputBinding
  * - disabled — через стандартный isEnabled
  * - пароль   — справа «глаз» для показа и скрытия символов
  * - дата     — вводятся только цифры, точки ставятся сами: ДД.ММ.ГГГГ
+ * - текст    — клавиатура по умолчанию открывается с русской раскладкой
  *
  * Атрибуты XML:
  * app:inputLabel     — подпись над полем
@@ -82,9 +89,20 @@ class AppInput @JvmOverloads constructor(
             }
             TYPE_EMAIL -> binding.inputField.inputType =
                 InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-            TYPE_NUMBER, TYPE_DATE -> binding.inputField.inputType = InputType.TYPE_CLASS_NUMBER
-            else -> binding.inputField.inputType =
-                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            TYPE_NUMBER -> binding.inputField.inputType = InputType.TYPE_CLASS_NUMBER
+            TYPE_DATE -> {
+                // У числового поля Android сам вырезает всё, кроме цифр, — в том числе
+                // точки, которые ставит formatDate. Поэтому точку разрешаем явно,
+                // а цифровую клавиатуру оставляем через setRawInputType
+                binding.inputField.keyListener = DigitsKeyListener.getInstance("0123456789.")
+                binding.inputField.setRawInputType(InputType.TYPE_CLASS_NUMBER)
+            }
+            else -> {
+                binding.inputField.inputType =
+                    InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                // Подсказка клавиатуре открыть русскую раскладку (если она добавлена)
+                binding.inputField.imeHintLocales = LocaleList(Locale.forLanguageTag("ru-RU"), Locale.ENGLISH)
+            }
         }
     }
 
@@ -99,6 +117,7 @@ class AppInput @JvmOverloads constructor(
         if (formatted.toString() != s.toString()) {
             isFormatting = true
             s.replace(0, s.length, formatted.toString())
+            binding.inputField.setSelection(s.length)
             isFormatting = false
         }
     }
@@ -182,6 +201,31 @@ class AppInput @JvmOverloads constructor(
         }
     }
 
+    // У всех AppInput внутреннее поле имеет один и тот же id (inputField).
+    // Если Android сохраняет его состояние сам, при пересоздании экрана
+    // (например, при подключении клавиатуры) во все поля формы попадает
+    // текст последнего поля. Поэтому текст сохраняется в состоянии самого AppInput.
+    override fun onSaveInstanceState(): Parcelable = Bundle().apply {
+        putParcelable(KEY_SUPER, super.onSaveInstanceState())
+        putString(KEY_TEXT, binding.inputField.text.toString())
+    }
+
+    override fun onRestoreInstanceState(state: Parcelable?) {
+        if (state is Bundle) {
+            @Suppress("DEPRECATION")
+            super.onRestoreInstanceState(state.getParcelable(KEY_SUPER))
+            setText(state.getString(KEY_TEXT).orEmpty())
+        } else {
+            super.onRestoreInstanceState(state)
+        }
+    }
+
+    override fun dispatchSaveInstanceState(container: SparseArray<Parcelable>) =
+        dispatchFreezeSelfOnly(container)
+
+    override fun dispatchRestoreInstanceState(container: SparseArray<Parcelable>) =
+        dispatchThawSelfOnly(container)
+
     override fun setEnabled(enabled: Boolean) {
         super.setEnabled(enabled)
         binding.inputField.isEnabled = enabled
@@ -195,6 +239,8 @@ class AppInput @JvmOverloads constructor(
         const val TYPE_EMAIL = 2
         const val TYPE_NUMBER = 3
         const val TYPE_DATE = 4
+        const val KEY_SUPER = "super"
+        const val KEY_TEXT = "text"
         const val PASSWORD_HIDDEN =
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
     }

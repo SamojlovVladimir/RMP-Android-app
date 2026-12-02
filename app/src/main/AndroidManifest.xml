@@ -90,7 +90,7 @@
             android:exported="false"
             android:screenOrientation="portrait" />
 
-        <!-- Просмотр PDF (политика конфиденциальности) -->
+        <!-- Просмотр PDF (политика конфиденциальности, пользовательское соглашение) -->
         <activity
             android:name=".presentation.document.PdfActivity"
             android:exported="false"
